@@ -1,11 +1,14 @@
-// Flash bot for the make.fun Pump.fun 6H Paper Bot Sprint: Free Entry Trading Bot Arena.
-// Second edition of the arena (first entry: pumpfun-flash-bot). Stricter launch
-// filters than the first: only clean, well-funded launches with at least two other
-// buyers and a small creator buy are taken, and exits stay fast (+10% / -5% / 10 slots).
-// The grader runs `node /bot/main.ts`; the strategy lives in strategy.ts and
-// the SDK shim is the kit's sdk/ts/makefun-bot.ts, vendored byte for byte.
+// main.ts — entrypoint: wires the flash strategy to the replay shim.
+//
+// The grader runs `node main.ts`. The shim owns the wire (stdin/stdout);
+// the strategy owns every trading decision.
 
-import { runBot } from './vendor/makefun-bot.ts';
-import { createStrategy, DEFAULT_PARAMS } from './strategy.ts';
+import { runBot } from "./vendor/makefun-bot.ts";
+import { FlashStrategy } from "./strategy.ts";
 
-await runBot(createStrategy(DEFAULT_PARAMS));
+const strategy = new FlashStrategy();
+
+await runBot({
+  onBatch: (state, batch) => strategy.onBatch(state, batch),
+  onDone: () => strategy.finish(),
+});
